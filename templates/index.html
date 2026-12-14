@@ -7,143 +7,150 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <p class="eyebrow">Deep Learning Applications · CMP020L016 · Milestone 3</p>
-    <h1>Machine Sound Anomaly Checker</h1>
-    <p class="lead">Upload a 10-second recording of a fan, pump, slide rail or valve. A convolutional autoencoder trained only on
-      <strong>normal</strong> machine sounds tells you whether it sounds <strong>normal</strong> or <strong>unusual</strong>.</p>
-    <div class="chips">
-      <span class="chip">Convolutional autoencoder · {{ cfg.selected_configuration }}</span>
-      <span class="chip">MIMII / DCASE 2020 Task 2</span>
-      <span class="chip">Runs on CPU</span>
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div>
+        <h1>Machine Sound Anomaly Checker</h1>
+        <p>Convolutional autoencoder · MIMII / DCASE 2020 Task 2 · runs on CPU</p>
+      </div>
     </div>
+    <span class="pill" id="health"><span class="dot"></span>connecting…</span>
   </div>
 </header>
 
 <main class="wrap grid">
-  <!-- ============================ INPUT ============================ -->
-  <section class="card" aria-labelledby="in-title">
-    <h2 id="in-title">1 · Your recording</h2>
-    <form id="form" novalidate>
-      <label id="drop" class="drop" for="file">
-        <input id="file" name="file" type="file" accept=".wav,audio/wav">
-        <span class="drop-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="34" height="34"><path fill="currentColor" d="M12 3a1 1 0 0 1 .7.3l4 4-1.4 1.4L13 6.4V15h-2V6.4L8.7 8.7 7.3 7.3l4-4A1 1 0 0 1 12 3ZM5 14h2v4h10v-4h2v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-5Z"/></svg>
-        </span>
-        <span class="drop-text"><strong>Choose a .wav file</strong> or drag it here</span>
-        <span class="drop-hint">16 kHz mono, about 10 s works best · max {{ max_mb }} MB</span>
-        <span id="fname" class="fname"></span>
-      </label>
-      <audio id="player" controls hidden></audio>
+  <!-- ======================= INPUT ======================= -->
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-p="samples" type="button">Samples</button>
+      <button class="tab" data-p="upload" type="button">Upload</button>
+      <button class="tab" data-p="record" type="button">Record live</button>
+    </div>
 
-      <h2>2 · Machine type</h2>
-      <div class="machines" role="radiogroup" aria-label="Machine type">
-        {% if auto %}
-        <label class="mtile">
-          <input type="radio" name="machine" value="auto" data-ids="" checked>
-          <span class="mtile-body">
-            <span class="micon" aria-hidden="true">🔎</span>
-            <span>Auto-detect</span>
-            <span class="mrec">default</span>
-          </span>
-        </label>
-        {% endif %}
-        {% for key, label, ids in machines %}
-        <label class="mtile">
-          <input type="radio" name="machine" value="{{ key }}" data-ids="{{ ids|join(',') }}" {% if loop.first and not auto %}checked{% endif %}>
-          <span class="mtile-body">
-            <span class="micon" aria-hidden="true">{% if key == 'fan' %}🌀{% elif key == 'pump' %}💧{% elif key == 'slider' %}↔️{% else %}🔧{% endif %}</span>
-            <span>{{ label }}</span>
-          </span>
-        </label>
+    <div class="pane" id="pane-samples">
+      {% if samples %}
+      <div class="samples">
+        {% for s in samples %}
+        <button class="sample" type="button" data-src="{{ url_for('static', filename='samples/' ~ s.file) }}"
+                data-file="{{ s.file }}" data-machine="{{ s.machine }}" data-label="{{ s.label }}">
+          <span class="s-icon m-{{ s.machine }}"></span>
+          <span class="s-name">{{ s.title }}</span>
+          <span class="tag {{ 'tag-bad' if s.label == 'anomaly' else 'tag-ok' }}">{{ s.label }}</span>
+          <span class="s-sub">ID {{ s.machine_id }} · validation clip</span>
+        </button>
         {% endfor %}
       </div>
-
-      {% if auto %}<p class="hint">Not sure? Keep <strong>Auto-detect</strong>: a classifier trained on the MIMII recordings picks the machine type
-        ({{ '%.1f' % (auto_acc * 100) }}% correct on validation clips). If you know the machine, choosing it is more reliable.</p>{% endif %}
-
-      <h2>3 · Machine ID <span class="muted">(optional)</span></h2>
-      <select id="machine_id" name="machine_id" aria-label="Machine ID">
-        <option value="">Unknown – use the median threshold of this machine type</option>
-      </select>
-
-      <button id="go" type="submit" class="btn" disabled>Analyse recording</button>
-      <div id="error" class="alert" role="alert" hidden></div>
-    </form>
-  </section>
-
-  <!-- ============================ RESULT ============================ -->
-  <section class="card result" aria-live="polite" aria-labelledby="out-title">
-    <h2 id="out-title">Result</h2>
-    <div id="empty" class="empty">
-      <p>Your result will appear here.</p>
-      <p class="muted">The model scores how well it can rebuild your sound. Sounds it cannot rebuild well are unlike the normal machine it learned.</p>
+      <p class="hint">Real 10-second clips from the dataset. The tag is the dataset's true label; each sample is analysed with its own machine model (ID 00) so you can compare it with the model's answer.</p>
+      {% else %}
+      <p class="hint">No sample clips yet. Run <code>python scripts/fetch_samples.py</code>.</p>
+      {% endif %}
     </div>
-    <div id="loading" class="empty" hidden><div class="spinner"></div><p>Analysing…</p></div>
 
-    <div id="out" hidden>
-      <div id="verdict" class="verdict">
-        <span id="vicon" class="vicon" aria-hidden="true"></span>
+    <div class="pane" id="pane-upload" hidden>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".wav,audio/wav">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+        <strong>Drop a .wav file or click to choose</strong>
+        <span>16 kHz mono, 10 s works best · max {{ max_mb }} MB</span>
+      </label>
+    </div>
+
+    <div class="pane" id="pane-record" hidden>
+      <div class="rec">
+        <button class="rec-btn" id="rec" type="button"><span></span></button>
         <div>
-          <div id="vtext" class="vtext"></div>
-          <div id="vsub" class="vsub"></div>
+          <strong id="rec-title">Record 10 seconds from your microphone</strong>
+          <p class="hint" id="rec-sub">Hold the microphone close to the machine. Recording stops automatically.</p>
         </div>
       </div>
+      <canvas id="live" height="90"></canvas>
+    </div>
 
-      <div id="detected" class="detected" hidden></div>
+    <div class="now" id="now" hidden>
+      <span class="now-name" id="fname"></span>
+      <audio id="player" controls></audio>
+    </div>
 
-      <div class="stats">
-        <div class="stat"><span class="k">Anomaly score</span><span id="s-score" class="v"></span></div>
-        <div class="stat"><span class="k">Threshold</span><span id="s-thr" class="v"></span></div>
-        <div class="stat"><span class="k">Confidence</span><span id="s-conf" class="v"></span></div>
-        <div class="stat"><span class="k">Time (CPU)</span><span id="s-time" class="v"></span></div>
-      </div>
+    <h3>Machine type</h3>
+    <div class="seg">
+      {% if auto %}
+      <label><input type="radio" name="machine" value="auto" checked><span>Auto-detect</span></label>
+      {% endif %}
+      {% for key, label, ids in machines %}
+      <label><input type="radio" name="machine" value="{{ key }}" data-ids="{{ ids|join(',') }}" {% if not auto and loop.first %}checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+    <select id="mid" aria-label="Machine ID"></select>
+    {% if auto %}<p class="hint">Auto-detect picks the machine type with a small classifier ({{ '%.1f' % (auto_acc * 100) }}% correct on validation clips). Choosing the type yourself is more reliable.</p>{% endif %}
 
-      <div class="meter" aria-hidden="true">
-        <div class="meter-track"><div id="meter-fill" class="meter-fill"></div><div id="meter-thr" class="meter-thr"></div></div>
-        <div class="meter-labels"><span>quieter than normal</span><span>threshold</span><span>very unusual</span></div>
-      </div>
-      <p id="conf-text" class="explain"></p>
+    <div class="alert" id="error" hidden></div>
 
-      <h3>Where in the clip? <span class="muted">reconstruction error per 2-s window</span></h3>
-      <canvas id="bars" height="140"></canvas>
-
-      <h3>What the model heard <span class="muted">log-mel spectrogram (low → high frequency, bottom → top)</span></h3>
-      <canvas id="spec" height="150"></canvas>
-
-      <ul id="notes" class="notes"></ul>
+    <div class="honest">
+      <strong>What this is for:</strong> an early-warning aid that flags unusual machine sound so a person can inspect the machine.
+      It does not diagnose which part failed and is not a safety system; it misses some faults and raises some false alarms
+      (mean validation AUC ≈ 0.70).
     </div>
   </section>
 
-  <!-- ============================ HONESTY + HOW ============================ -->
-  <section class="card wide honest">
-    <h2>What this system is for – and what it is not</h2>
-    <p>This is an <strong>early-warning aid</strong>: it flags machine sound that is <em>unlike</em> the normal recordings it was trained on,
-      so that a person can go and inspect the machine. It <strong>does not diagnose which part has failed</strong> and it is not a safety system.</p>
-    <ul>
-      <li>Trained only on MIMII recordings of 4 machine types (fan, pump, slide rail, valve) with factory noise; other machines or microphones are outside what it has seen.</li>
-      <li>On held-out validation clips its mean AUC is about <strong>0.70</strong>: it <strong>misses some faults</strong> and <strong>raises some false alarms</strong>.</li>
-      <li>Any sound that is not the selected machine (speech, music, a ringtone) will also be flagged as unusual.</li>
-    </ul>
-  </section>
+  <!-- ======================= RESULT ======================= -->
+  <section class="card result">
+    <div id="empty" class="empty">
+      <div class="orb"></div>
+      <h2>Pick a sample, upload or record</h2>
+      <p class="hint">The analysis runs as soon as a recording is chosen.</p>
+    </div>
+    <div id="loading" class="empty" hidden><div class="spinner"></div><p class="hint">Analysing…</p></div>
 
-  <section class="card wide">
-    <h2>How it decides</h2>
-    <ol class="how">
-      <li><strong>Picture of the sound.</strong> The clip is cut or padded to 10 s at 16 kHz and turned into a 64-band log-mel spectrogram.</li>
-      <li><strong>Normalise.</strong> Each band is scaled with the mean and spread of the <em>training</em> recordings of that machine type.</li>
-      <li><strong>Rebuild.</strong> Eight overlapping 2-s windows go through the autoencoder, which squeezes each into {{ cfg.latent_size }} numbers and rebuilds it.</li>
-      <li><strong>Score.</strong> The anomaly score is the mean squared error of the {{ 'three worst windows' if cfg.score_aggregation == 'top3' else cfg.score_aggregation + ' window' }}.</li>
-      <li><strong>Decide.</strong> Score ≥ the threshold chosen on validation data (per machine ID) → <em>possible anomaly</em>.</li>
-    </ol>
+    <div id="out" hidden>
+      <div class="verdict" id="verdict">
+        <div class="v-icon" id="vicon"></div>
+        <div class="v-main">
+          <div class="v-text" id="vtext"></div>
+          <div class="v-sub" id="vsub"></div>
+        </div>
+        <div class="v-truth" id="truth" hidden></div>
+      </div>
+
+      <div class="detected" id="detected" hidden></div>
+
+      <div class="stats">
+        <div class="stat"><span>Anomaly score</span><b id="s-score"></b></div>
+        <div class="stat"><span>Threshold</span><b id="s-thr"></b></div>
+        <div class="stat"><span>Confidence</span><b id="s-conf"></b></div>
+        <div class="stat"><span>CPU time</span><b id="s-time"></b></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">
+          <h3>Confidence level</h3>
+          <button class="link" id="reset" type="button">Reset to tuned</button>
+        </div>
+        <input type="range" id="level" min="50" max="99.9" step="0.1" aria-label="Confidence level">
+        <div class="level-row"><span>50% · more alarms</span><b id="level-val"></b><span>99.9% · fewer alarms</span></div>
+        <canvas id="dist" height="120"></canvas>
+        <p class="hint" id="level-text"></p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h3>3D log-mel spectrogram</h3><span class="hint">drag to rotate · scroll to zoom</span></div>
+        <canvas id="spec3d" height="330"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h3>Reconstruction error per 2-second window</h3></div>
+        <canvas id="bars" height="140"></canvas>
+      </div>
+
+      <ul class="notes" id="notes"></ul>
+    </div>
   </section>
 </main>
 
 <footer class="wrap foot">
-  Bapanapalli Sujeeth Kumar · A00091159 · Model and thresholds exported from the Milestone 2 notebook · <span id="health"></span>
+  Bapanapalli Sujeeth Kumar · A00091159 · Deep Learning Applications (CMP020L016) · MIMII sounds via DCASE 2020 Task 2 (CC BY-NC-SA 4.0)
 </footer>
-
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
