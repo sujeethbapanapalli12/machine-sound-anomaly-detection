@@ -183,32 +183,50 @@ function fitCanvas(c) {
 }
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
-/* ---------------- live signal monitor (waveform while the clip plays) ---------------- */
+/* ---------------- live signal monitor (smooth waveform while the clip plays) ---------------- */
 const scope = (() => {
-  const c = $("scope"), pl = $("player"); let ctx = null, an = null, buf = null;
-  function draw() {
-    const [g, w, h] = fitCanvas(c); g.clearRect(0, 0, w, h);
-    g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
-    const playing = an && !pl.paused;
-    $("live-tag").textContent = playing ? "● LIVE" : "idle"; $("live-tag").classList.toggle("on", playing);
-    if (playing) {
-      an.getFloatTimeDomainData(buf);
-      g.strokeStyle = css("--brand"); g.lineWidth = 2; g.beginPath();
-      for (let i = 0; i < buf.length; i += 2) { const x = i / buf.length * w, y = h / 2 - buf[i] * h * 1.6; i ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.stroke(); g.lineWidth = 1;
-    }
-    requestAnimationFrame(draw);
+  const c = $("scope"), pl = $("player"), tag = $("live-tag");
+  let ctx = null, an = null, buf = null, smooth = null, g = null, w = 0, h = 0, col = {}, raf = 0, live = false;
+  function size() {                                   // only on start / resize, never per frame (that caused the flicker)
+    const r = window.devicePixelRatio || 1; w = c.clientWidth; h = +c.getAttribute("height");
+    c.width = Math.round(w * r); c.height = Math.round(h * r); g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0);
   }
-  pl.addEventListener("play", () => {
-    if (ctx) { ctx.resume(); return; }
-    ctx = new AudioContext(); an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(an.fftSize);
-    const src = ctx.createMediaElementSource(pl); src.connect(an); an.connect(ctx.destination);
-  });
-  requestAnimationFrame(draw);
+  function colours() { col = { line: css("--line"), brand: css("--brand") }; }
+  function setLive(v) { if (v === live) return; live = v; tag.textContent = v ? "● LIVE" : "idle"; tag.classList.toggle("on", v); }
+  function frame() {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = col.line; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+    if (an) {
+      an.getFloatTimeDomainData(buf);
+      const n = 256, step = buf.length / n;
+      g.strokeStyle = col.brand; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
+      for (let i = 0; i < n; i++) {
+        const v = buf[Math.floor(i * step)];
+        smooth[i] = smooth[i] * 0.6 + v * 0.4;          // light temporal smoothing: steady, no jitter
+        const x = i / (n - 1) * w, y = h / 2 - Math.max(-1, Math.min(1, smooth[i] * 4)) * (h / 2 - 3);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+    raf = pl.paused ? 0 : requestAnimationFrame(frame);
+  }
+  function start() {
+    setLive(true);
+    if (!ctx) {
+      ctx = new AudioContext(); an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8;
+      buf = new Float32Array(an.fftSize); smooth = new Float32Array(256);
+      const src = ctx.createMediaElementSource(pl); src.connect(an); an.connect(ctx.destination);
+    } else ctx.resume();
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function stop() { setLive(false); if (smooth) smooth.fill(0); requestAnimationFrame(frame); }
+  pl.addEventListener("play", start); pl.addEventListener("pause", stop); pl.addEventListener("ended", stop);
+  new ResizeObserver(() => { size(); colours(); frame(); }).observe(c);
+  return { refresh() { colours(); if (g && pl.paused) frame(); } };
 })();
 
 /* ---------------- light / dark theme ---------------- */
-function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} $("theme").textContent = t === "dark" ? "☀" : "☾"; }
+function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} $("theme").textContent = t === "dark" ? "☀" : "☾"; scope.refresh(); }
 setTheme(document.documentElement.dataset.theme || "light");
 $("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 
