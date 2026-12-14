@@ -191,8 +191,8 @@ function drawDist(thr) {
   g.fillStyle = bad ? C.bad : C.ok; g.beginPath(); g.moveTo(sx, base); g.lineTo(sx - 6, base + 10); g.lineTo(sx + 6, base + 10); g.fill();
   g.fillRect(sx - 1, 10, 2, base - 10);
   g.font = "11px Inter, Segoe UI, sans-serif"; g.fillStyle = C.text;
-  g.fillText("normal validation recordings", 14, 16);
-  g.fillStyle = C.bad; g.fillText("flagged zone", Math.min(w - 80, X(thr) + 6), 16);
+  g.fillText("normal validation recordings (histogram)", 14, 16);
+  g.fillStyle = C.bad; g.textAlign = "right"; g.fillText("flagged zone →", w - 16, 30); g.textAlign = "left";
   g.fillStyle = C.ink; g.textAlign = sx > w - 80 ? "right" : "left"; g.fillText("this clip", sx + (sx > w - 80 ? -6 : 6), h - 4); g.textAlign = "left";
 }
 
