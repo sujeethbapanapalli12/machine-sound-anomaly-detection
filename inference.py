@@ -34,6 +34,8 @@ class AnomalyDetector:
         self.mel = torchaudio.transforms.MelSpectrogram(
             sample_rate=c["sample_rate"], n_fft=c["n_fft"], hop_length=c["hop_length"],
             n_mels=c["n_mels"], f_min=c["f_min"], f_max=c["f_max"], power=c["power"])
+        clf_path = artifacts_dir / "machine_classifier.json"           # optional: Auto-detect machine type
+        self.clf = json.loads(clf_path.read_text()) if clf_path.exists() else None
         self.models, self.stats = {}, {}
         for m in c["machines"]:
             st = json.loads((artifacts_dir / "models" / f"{m}_stats.json").read_text())
@@ -111,11 +113,37 @@ class AnomalyDetector:
         ref = np.sort(np.concatenate(list(st["normal_val_scores"].values())))
         return thr, ref, None
 
+    def detect_machine(self, wav):
+        """Auto-detect: small MLP (64 ReLU units, softmax) on the clip's log-mel mean/std, trained in Colab on the
+        MIMII train split (colab/train_machine_classifier.py). Returns (machine, probabilities per machine)."""
+        c = self.clf
+        S = (10.0 * torch.log10(self.mel(torch.from_numpy(wav)[None]) + self.cfg["log_eps"]))[0].numpy()
+        x = np.concatenate([S.mean(axis=1), S.std(axis=1)])
+        z = (x - np.asarray(c["scaler_mean"])) / np.asarray(c["scaler_scale"])
+        h = z
+        for i, (W, b) in enumerate(zip(c["weights"], c["biases"])):
+            h = h @ np.asarray(W) + np.asarray(b)
+            if i < len(c["weights"]) - 1:
+                h = np.maximum(h, 0.0)                                             # ReLU hidden layer
+        logits = h
+        p = np.exp(logits - logits.max()); p /= p.sum()
+        probs = {m: float(v) for m, v in zip(c["classes"], p)}
+        return max(probs, key=probs.get), probs
+
     def predict(self, data: bytes, filename: str, machine: str, machine_id=None):
-        if machine not in self.models:
-            raise InputError(f"Unknown machine type '{machine}'. Choose one of: {', '.join(self.models)}.")
+        auto = machine == "auto"
+        if auto and self.clf is None:
+            raise InputError("Auto-detect is not available (machine_classifier.json is missing). Please choose the machine type.")
+        if not auto and machine not in self.models:
+            raise InputError(f"Unknown machine type '{machine}'. Choose one of: auto, {', '.join(self.models)}.")
         t0 = time.perf_counter()
         wav, info = self.load_audio(data, filename)
+        detected = None
+        if auto:
+            machine, probs = self.detect_machine(wav)
+            machine_id = None                                                              # ID unknown in auto mode
+            detected = dict(machine=machine, label=self.labels.get(machine, machine), probability=probs[machine],
+                            probabilities=probs, val_accuracy=self.clf["val_accuracy"])
         err, logmel = self.window_errors(wav, machine)
         score = self.clip_score(err)
         thr, normal, used_id = self.threshold_and_reference(machine, machine_id or None)
@@ -130,4 +158,4 @@ class AnomalyDetector:
             decision_confidence=anomaly_conf if is_anomaly else 1.0 - anomaly_conf,
             window_errors=err.tolist(), window_seconds=self.cfg["patch"] * self.cfg["hop_length"] / self.cfg["sample_rate"],
             logmel=np.round(logmel[:, ::2], 1).tolist(),                                    # every 2nd frame for the page
-            elapsed_ms=round(elapsed_ms, 1), val_AUC=self.stats[machine]["val_AUC"], **info)
+            elapsed_ms=round(elapsed_ms, 1), val_AUC=self.stats[machine]["val_AUC"], auto_detected=detected, **info)

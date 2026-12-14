@@ -24,7 +24,9 @@ detector = AnomalyDetector()          # loads the 4 models once, at start-up
 @app.get("/")
 def index():
     machines = [(m, detector.labels.get(m, m), sorted(detector.stats[m]["thresholds"])) for m in detector.cfg["machines"]]
-    return render_template("index.html", machines=machines, cfg=detector.cfg, max_mb=MAX_UPLOAD_MB)
+    auto = detector.clf is not None
+    return render_template("index.html", machines=machines, cfg=detector.cfg, max_mb=MAX_UPLOAD_MB, auto=auto,
+                           auto_acc=detector.clf["val_accuracy"] if auto else None)
 
 
 @app.post("/api/predict")
