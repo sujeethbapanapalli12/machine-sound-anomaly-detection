@@ -1,6 +1,6 @@
 // Machine Sound Anomaly Checker – front end.
-// Choose a sample / file / live recording -> POST /api/predict -> verdict, confidence-level slider (decision
-// updates instantly in the browser), interactive 3D spectrogram and per-window errors.
+// Choose a sample / file / live recording -> POST /api/predict -> verdict, key numbers and a confidence-level
+// slider (the decision updates instantly in the browser); live signal monitor; light / dark theme.
 const $ = (id) => document.getElementById(id);
 const S = { blob: null, name: "", truth: null, data: null, level: null, seq: 0 };
 const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
@@ -69,9 +69,10 @@ $("rec").addEventListener("click", async () => {
     const n = 96, bw = w / n;
     for (let i = 0; i < n; i++) {
       const v = freq[Math.floor((i / n) ** 1.6 * freq.length * 0.7)] / 255, bh = Math.max(2, v * h);
-      g.fillStyle = `hsl(${175 - v * 150},80%,${45 + v * 15}%)`;
+      g.fillStyle = css("--brand"); g.globalAlpha = .35 + v * .65;
       g.fillRect(i * bw + 1, h - bh, bw - 2, bh);
     }
+    g.globalAlpha = 1;
     if (left <= 0) mr.stop(); else requestAnimationFrame(draw);
   })();
   mr.onstop = async () => {
@@ -132,8 +133,8 @@ function renderStatic() {
   const det = $("detected");
   if (d.auto_detected) {
     const a = d.auto_detected, rows = Object.entries(a.probabilities).sort((x, y) => y[1] - x[1]);
-    det.innerHTML = `<div><b>Detected machine: ${a.label}</b> <span class="hint">${pct(a.probability)} sure (estimate)</span></div>` +
-      `<div class="pbars">${rows.map(([m, p]) => `<span>${m}</span><span class="pbar${m === a.machine ? " top" : ""}"><i style="width:${(p * 100).toFixed(1)}%"></i></span><span>${pct(p)}</span>`).join("")}</div>`;
+    const second = rows[1];
+    det.innerHTML = `Detected machine: <b>${a.label}</b> · ${pct(a.probability)} sure <span class="hint">(estimate; next: ${second[0]} ${pct(second[1])})</span>`;
     det.hidden = false;
   } else det.hidden = true;
   $("s-score").textContent = d.score.toFixed(4);
@@ -143,7 +144,6 @@ function renderStatic() {
   $("notes").innerHTML = notes.map((n) => `<li>${n}</li>`).join("");
   $("notes").hidden = !notes.length;
   $("level").value = (S.level * 100).toFixed(1);
-  spec3d.set(d.logmel);
 }
 
 function update() {
@@ -165,139 +165,49 @@ function update() {
   $("level-text").textContent =
     `At ${pct(S.level, 1)}, a recording is flagged when it scores higher than ${pct(S.level, 1)} of the normal validation recordings of this machine. ` +
     `This clip scores higher than ${pct(d.anomaly_confidence, 1)} of them. Expected false-alarm rate on normal sound ≈ ${pct(1 - S.level, 1)}.`;
-  drawDist(thr); drawBars(thr);
+  // meter: threshold in the middle, log scale (x4 either side)
+  const pos = Math.max(0, Math.min(1, 0.5 + Math.log(d.score / thr) / (2 * Math.log(4))));
+  $("mdot").style.left = `${(pos * 100).toFixed(1)}%`; $("mdot").className = "meter-dot " + (bad ? "bad" : "ok");
 }
 $("level").addEventListener("input", (e) => { S.level = +e.target.value / 100; update(); });
 $("reset").addEventListener("click", () => { S.level = S.data.default_level; $("level").value = (S.level * 100).toFixed(1); update(); });
 
-/* ---------------- 2D charts ---------------- */
+/* ---------------- canvas helper ---------------- */
 function fitCanvas(c) {
   const r = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.getAttribute("height");
   c.width = w * r; c.height = h * r; const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); return [g, w, h];
 }
-const C = { grid: "rgba(148,163,184,.18)", text: "#94a3b8", ok: "#2dd4bf", bad: "#f87171", ink: "#e2e8f0" };
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
-function drawDist(thr) {
-  const d = S.data, ref = d.reference, [g, w, h] = fitCanvas($("dist"));
-  const lo = Math.log(Math.min(ref[0], d.score) * 0.9), hi = Math.log(Math.max(ref[ref.length - 1], d.score, thr) * 1.1);
-  const X = (v) => 12 + (Math.log(v) - lo) / (hi - lo) * (w - 24), nb = 40, bins = new Array(nb).fill(0);
-  ref.forEach((v) => bins[Math.min(nb - 1, Math.floor((Math.log(v) - lo) / (hi - lo) * nb))]++);
-  const mx = Math.max(...bins), base = h - 22, bw = (w - 24) / nb;
-  g.fillStyle = "rgba(248,113,113,.10)"; g.fillRect(X(thr), 6, w - 12 - X(thr), base - 6);
-  bins.forEach((b, i) => { if (!b) return; const bh = b / mx * (base - 16); g.fillStyle = "rgba(45,212,191,.75)"; g.fillRect(12 + i * bw + 1, base - bh, bw - 2, bh); });
-  g.strokeStyle = C.grid; g.beginPath(); g.moveTo(12, base + .5); g.lineTo(w - 12, base + .5); g.stroke();
-  g.strokeStyle = C.bad; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(thr), 6); g.lineTo(X(thr), base); g.stroke(); g.setLineDash([]);
-  const sx = X(d.score), bad = d.score >= thr;
-  g.fillStyle = bad ? C.bad : C.ok; g.beginPath(); g.moveTo(sx, base); g.lineTo(sx - 6, base + 10); g.lineTo(sx + 6, base + 10); g.fill();
-  g.fillRect(sx - 1, 10, 2, base - 10);
-  g.font = "11px Inter, Segoe UI, sans-serif"; g.fillStyle = C.text;
-  g.fillText("normal validation recordings (histogram)", 14, 16);
-  g.fillStyle = C.bad; g.textAlign = "right"; g.fillText("flagged zone →", w - 16, 30); g.textAlign = "left";
-  g.fillStyle = C.ink; g.textAlign = sx > w - 80 ? "right" : "left"; g.fillText("this clip", sx + (sx > w - 80 ? -6 : 6), h - 4); g.textAlign = "left";
-}
-
-function drawBars(thr) {
-  const d = S.data, err = d.window_errors, [g, w, h] = fitCanvas($("bars"));
-  const max = Math.max(thr * 1.3, ...err), n = err.length, pad = 10, bw = (w - pad * 2) / n, base = h - 20;
-  g.font = "11px Inter, Segoe UI, sans-serif";
-  err.forEach((e, i) => {
-    const bh = e / max * (base - 10), x = pad + i * bw + 5, bad = e >= thr;
-    const gr = g.createLinearGradient(0, base - bh, 0, base);
-    gr.addColorStop(0, bad ? "#f87171" : "#5eead4"); gr.addColorStop(1, bad ? "rgba(248,113,113,.25)" : "rgba(45,212,191,.2)");
-    g.fillStyle = gr; g.beginPath(); g.roundRect(x, base - bh, bw - 10, bh, 4); g.fill();
-    g.fillStyle = C.text; g.fillText(`${(i * d.window_seconds / 2).toFixed(0)}–${(i * d.window_seconds / 2 + d.window_seconds).toFixed(0)}s`, x, h - 5);
-  });
-  const ty = base - thr / max * (base - 10);
-  g.strokeStyle = C.bad; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(pad, ty); g.lineTo(w - pad, ty); g.stroke(); g.setLineDash([]);
-  g.fillStyle = C.bad; g.fillText("threshold", w - pad - 56, ty - 5);
-}
-
-/* ---------------- interactive 3D spectrogram (canvas, no libraries) ---------------- */
-const MAGMA = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
-function cmap(t) {
-  t = Math.max(0, Math.min(1, t)) * (MAGMA.length - 1);
-  const i = Math.min(MAGMA.length - 2, Math.floor(t)), f = t - i, a = MAGMA[i], b = MAGMA[i + 1];
-  return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
-}
-const spec3d = (() => {
-  const c = $("spec3d");
-  let Z = null, M = 0, T = 0, yaw = -0.65, pitch = 0.55, zoom = 1, drag = null, touched = false, raf = 0;
-  function set(S2) {
-    const step = Math.max(1, Math.round(S2[0].length / 80));                     // ~80 time columns
-    const cols = S2.map((row) => row.filter((_, i) => i % step === 0)
-      .map((v, i, a) => (a[Math.max(0, i - 1)] + 2 * v + a[Math.min(a.length - 1, i + 1)]) / 4));   // light smoothing
-    const flat = cols.flat().sort((a, b) => a - b), lo = flat[Math.floor(flat.length * .02)], hi = flat[Math.floor(flat.length * .98)];
-    Z = cols.map((row) => row.map((v) => Math.max(0, Math.min(1, (v - lo) / (hi - lo || 1)))));
-    M = Z.length; T = Z[0].length; touched = false; loop();
-  }
-  function proj(x, y, z, w, h) {
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    const f = 3.2 / (3.2 + z2) * zoom * Math.min(w, h * 1.7) * 0.47;
-    return [w / 2 + x1 * f, h * 0.6 - y1 * f, z2];
-  }
+/* ---------------- live signal monitor (waveform while the clip plays) ---------------- */
+const scope = (() => {
+  const c = $("scope"), pl = $("player"); let ctx = null, an = null, buf = null;
   function draw() {
-    const [g, w, h] = fitCanvas(c);
-    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#0b1324"); bg.addColorStop(1, "#060a14");
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    if (!Z) return;
-    const X = (t) => (t / (T - 1) - .5) * 1.9, Zm = (m) => (m / (M - 1) - .5) * 1.1, Y = (v) => v * .4 - .2;
-    // floor grid
-    g.strokeStyle = "rgba(148,163,184,.14)"; g.lineWidth = 1;
-    for (let k = 0; k <= 10; k++) {
-      let a = proj(X(k / 10 * (T - 1)), -.2, Zm(0), w, h), b = proj(X(k / 10 * (T - 1)), -.2, Zm(M - 1), w, h);
-      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-      a = proj(X(0), -.2, Zm(k / 10 * (M - 1)), w, h); b = proj(X(T - 1), -.2, Zm(k / 10 * (M - 1)), w, h);
-      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    const [g, w, h] = fitCanvas(c); g.clearRect(0, 0, w, h);
+    g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+    const playing = an && !pl.paused;
+    $("live-tag").textContent = playing ? "● LIVE" : "idle"; $("live-tag").classList.toggle("on", playing);
+    if (playing) {
+      an.getFloatTimeDomainData(buf);
+      g.strokeStyle = css("--brand"); g.lineWidth = 2; g.beginPath();
+      for (let i = 0; i < buf.length; i += 2) { const x = i / buf.length * w, y = h / 2 - buf[i] * h * 1.6; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke(); g.lineWidth = 1;
     }
-    // surface quads, painter's order
-    const P = [];
-    for (let m = 0; m < M; m++) { const row = []; for (let t = 0; t < T; t++) row.push(proj(X(t), Y(Z[m][t]), Zm(m), w, h)); P.push(row); }
-    const quads = [];
-    for (let m = 0; m < M - 1; m++) for (let t = 0; t < T - 1; t++)
-      quads.push([P[m][t][2] + P[m + 1][t + 1][2], m, t]);
-    quads.sort((a, b) => b[0] - a[0]);
-    for (const [, m, t] of quads) {
-      const a = P[m][t], b = P[m][t + 1], cc = P[m + 1][t + 1], d = P[m + 1][t];
-      g.fillStyle = cmap((Z[m][t] + Z[m][t + 1] + Z[m + 1][t] + Z[m + 1][t + 1]) / 4);
-      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(cc[0], cc[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill();
-    }
-    // playhead while the audio plays
-    const pl = $("player");
-    if (pl && !pl.paused && pl.duration) {
-      const t = Math.min(T - 1, pl.currentTime / Math.min(10, pl.duration) * (T - 1));
-      const a = proj(X(t), .45, Zm(0), w, h), b = proj(X(t), .45, Zm(M - 1), w, h), a0 = proj(X(t), -.2, Zm(0), w, h), b0 = proj(X(t), -.2, Zm(M - 1), w, h);
-      g.fillStyle = "rgba(94,234,212,.18)"; g.strokeStyle = "rgba(94,234,212,.9)";
-      g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b0[0], b0[1]); g.closePath(); g.fill(); g.stroke();
-    }
-    // axis labels
-    g.font = "11px Inter, Segoe UI, sans-serif"; g.fillStyle = C.text;
-    let p = proj(X(T - 1) + .08, -.2, Zm(0), w, h); g.fillText("time (10 s) →", p[0] - 30, p[1] + 16);
-    p = proj(X(0) - .05, -.2, Zm(M - 1), w, h); g.fillText("mel band (high) →", p[0] - 100, p[1]);
-    g.fillText("height & colour = dB", 12, h - 10);
+    requestAnimationFrame(draw);
   }
-  function loop() {
-    cancelAnimationFrame(raf);
-    const tick = () => {
-      if (!touched) yaw += 0.003;
-      if (!$("out").hidden) draw();
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-  }
-  c.addEventListener("pointerdown", (e) => { drag = [e.clientX, e.clientY, yaw, pitch]; touched = true; c.setPointerCapture(e.pointerId); });
-  c.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    yaw = drag[2] + (e.clientX - drag[0]) * 0.008;
-    pitch = Math.max(0.05, Math.min(1.35, drag[3] + (e.clientY - drag[1]) * 0.006));
+  pl.addEventListener("play", () => {
+    if (ctx) { ctx.resume(); return; }
+    ctx = new AudioContext(); an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(an.fftSize);
+    const src = ctx.createMediaElementSource(pl); src.connect(an); an.connect(ctx.destination);
   });
-  c.addEventListener("pointerup", () => (drag = null));
-  c.addEventListener("wheel", (e) => { e.preventDefault(); touched = true; zoom = Math.max(.6, Math.min(2.2, zoom * (e.deltaY > 0 ? .92 : 1.08))); }, { passive: false });
-  c.addEventListener("dblclick", () => { touched = false; zoom = 1; pitch = .55; });
-  return { set };
+  requestAnimationFrame(draw);
 })();
 
-window.addEventListener("resize", () => { if (S.data && !$("out").hidden) update(); });
+/* ---------------- light / dark theme ---------------- */
+function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} $("theme").textContent = t === "dark" ? "☀" : "☾"; }
+setTheme(document.documentElement.dataset.theme || "light");
+$("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
 fetch("/api/health").then((r) => r.json()).then((h) => {
   $("health").innerHTML = `<span class="dot on"></span>${h.configuration} · ${h.machines.length} models ready`;
 }).catch(() => { $("health").innerHTML = '<span class="dot"></span>server not reachable'; });
