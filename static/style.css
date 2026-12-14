@@ -37,8 +37,8 @@ body { margin: 0; font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, 
 audio { width: 100%; margin-top: 12px; }
 
 /* machine tiles */
-.machines { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-@media (max-width: 520px) { .machines { grid-template-columns: repeat(2, 1fr); } }
+.machines { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+@media (max-width: 620px) { .machines { grid-template-columns: repeat(3, 1fr); } }
 .mtile input { position: absolute; opacity: 0; }
 .mtile-body { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border: 1.5px solid var(--line); border-radius: 12px;
               cursor: pointer; font-weight: 600; font-size: .9rem; transition: .15s; }
@@ -81,3 +81,10 @@ canvas { width: 100%; display: block; border-radius: 10px; background: #0d1117; 
 .how { padding-left: 20px; margin: 0; }
 .how li { margin: 6px 0; }
 .foot { color: var(--muted); font-size: .8rem; padding: 26px 0 40px; text-align: center; }
+.mrec { font-size: .68rem; font-weight: 600; color: var(--brand); background: #e6f6f4; border-radius: 999px; padding: 1px 8px; }
+.hint { font-size: .85rem; color: var(--muted); margin: 10px 0 0; }
+.detected { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #eef4ff; border: 1px solid #cddcfb; font-size: .9rem; }
+.detected .bars { display: grid; grid-template-columns: 80px 1fr 48px; gap: 4px 10px; align-items: center; margin-top: 8px; }
+.detected .bar { height: 8px; border-radius: 999px; background: #dbe5f7; overflow: hidden; }
+.detected .bar > i { display: block; height: 100%; background: #3b6fd8; }
+.detected .bar.top > i { background: var(--brand); }

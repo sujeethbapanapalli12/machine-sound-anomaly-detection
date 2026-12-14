@@ -6,6 +6,7 @@ function currentMachine() { return form.querySelector('input[name="machine"]:che
 
 function fillIds() {
   const ids = (currentMachine().dataset.ids || "").split(",").filter(Boolean);
+  idSel.disabled = currentMachine().value === "auto";
   idSel.innerHTML = '<option value="">Unknown – use the median threshold of this machine type</option>' +
     ids.map((i) => `<option value="${i}">ID ${i}</option>`).join("");
 }
@@ -57,6 +58,13 @@ function render(d) {
   $("vicon").textContent = bad ? "⚠️" : "✅";
   $("vtext").textContent = bad ? "Possible anomaly" : "Normal";
   $("vsub").textContent = `${d.machine_label}${d.machine_id ? " · ID " + d.machine_id : " · ID unknown"} · ${d.filename}`;
+  const det = $("detected");
+  if (d.auto_detected) {
+    const a = d.auto_detected, entries = Object.entries(a.probabilities).sort((x, y) => y[1] - x[1]);
+    det.innerHTML = `<strong>Detected machine type: ${a.label}</strong> (${pct(a.probability)} sure, estimate) – the anomaly check below uses the ${a.label.toLowerCase()} model.` +
+      `<div class="bars">${entries.map(([m, p]) => `<span>${m}</span><span class="bar ${m === a.machine ? "top" : ""}"><i style="width:${(p * 100).toFixed(1)}%"></i></span><span>${pct(p)}</span>`).join("")}</div>`;
+    det.hidden = false;
+  } else { det.hidden = true; }
   $("s-score").textContent = d.score.toFixed(4);
   $("s-thr").textContent = d.threshold.toFixed(4);
   $("s-conf").textContent = pct(d.decision_confidence);
