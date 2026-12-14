@@ -39,9 +39,19 @@
 
       <h2>2 · Machine type</h2>
       <div class="machines" role="radiogroup" aria-label="Machine type">
+        {% if auto %}
+        <label class="mtile">
+          <input type="radio" name="machine" value="auto" data-ids="" checked>
+          <span class="mtile-body">
+            <span class="micon" aria-hidden="true">🔎</span>
+            <span>Auto-detect</span>
+            <span class="mrec">default</span>
+          </span>
+        </label>
+        {% endif %}
         {% for key, label, ids in machines %}
         <label class="mtile">
-          <input type="radio" name="machine" value="{{ key }}" data-ids="{{ ids|join(',') }}" {% if loop.first %}checked{% endif %}>
+          <input type="radio" name="machine" value="{{ key }}" data-ids="{{ ids|join(',') }}" {% if loop.first and not auto %}checked{% endif %}>
           <span class="mtile-body">
             <span class="micon" aria-hidden="true">{% if key == 'fan' %}🌀{% elif key == 'pump' %}💧{% elif key == 'slider' %}↔️{% else %}🔧{% endif %}</span>
             <span>{{ label }}</span>
@@ -49,6 +59,9 @@
         </label>
         {% endfor %}
       </div>
+
+      {% if auto %}<p class="hint">Not sure? Keep <strong>Auto-detect</strong>: a classifier trained on the MIMII recordings picks the machine type
+        ({{ '%.1f' % (auto_acc * 100) }}% correct on validation clips). If you know the machine, choosing it is more reliable.</p>{% endif %}
 
       <h2>3 · Machine ID <span class="muted">(optional)</span></h2>
       <select id="machine_id" name="machine_id" aria-label="Machine ID">
@@ -77,6 +90,8 @@
           <div id="vsub" class="vsub"></div>
         </div>
       </div>
+
+      <div id="detected" class="detected" hidden></div>
 
       <div class="stats">
         <div class="stat"><span class="k">Anomaly score</span><span id="s-score" class="v"></span></div>
