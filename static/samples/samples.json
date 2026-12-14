@@ -5,7 +5,9 @@
     "title": "Fan",
     "label": "normal",
     "machine_id": "00",
-    "source": "fan/train/normal_id_00_00000910.wav"
+    "source": "fan/train/normal_id_00_00000909.wav",
+    "tried": 2,
+    "score": 0.3119
   },
   {
     "file": "pump_anomaly.wav",
@@ -13,7 +15,9 @@
     "title": "Pump",
     "label": "anomaly",
     "machine_id": "00",
-    "source": "pump/test/anomaly_id_00_00000000.wav"
+    "source": "pump/test/anomaly_id_00_00000000.wav",
+    "tried": 1,
+    "score": 0.5296
   },
   {
     "file": "slider_anomaly.wav",
@@ -21,7 +25,9 @@
     "title": "Slide rail",
     "label": "anomaly",
     "machine_id": "00",
-    "source": "slider/test/anomaly_id_00_00000000.wav"
+    "source": "slider/test/anomaly_id_00_00000000.wav",
+    "tried": 1,
+    "score": 0.5808
   },
   {
     "file": "valve_normal.wav",
@@ -29,6 +35,8 @@
     "title": "Valve",
     "label": "normal",
     "machine_id": "00",
-    "source": "valve/train/normal_id_00_00000890.wav"
+    "source": "valve/train/normal_id_00_00000889.wav",
+    "tried": 2,
+    "score": 0.2358
   }
 ]
