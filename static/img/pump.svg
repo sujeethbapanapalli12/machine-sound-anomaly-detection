@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Centrifugal pump">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>
+  <rect x="14" y="98" width="132" height="10" rx="3" fill="#64748b"/>
+  <rect x="80" y="44" width="58" height="46" rx="8" fill="#94a3b8" stroke="#64748b" stroke-width="3"/>
+  <g stroke="#64748b" stroke-width="2"><line x1="92" y1="48" x2="92" y2="86"/><line x1="102" y1="48" x2="102" y2="86"/><line x1="112" y1="48" x2="112" y2="86"/><line x1="122" y1="48" x2="122" y2="86"/></g>
+  <rect x="70" y="60" width="14" height="14" fill="#64748b"/>
+  <rect x="40" y="14" width="16" height="22" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+  <rect x="34" y="10" width="28" height="8" rx="2" fill="#64748b"/>
+  <circle cx="48" cy="66" r="30" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <g style="transform-origin:48px 66px;animation:spin 0.9s linear infinite" fill="url(#g)">
+    <path d="M48 66 L48 42 A24 24 0 0 1 64 50Z"/><path d="M48 66 L72 66 A24 24 0 0 1 64 82Z"/>
+    <path d="M48 66 L48 90 A24 24 0 0 1 32 82Z"/><path d="M48 66 L24 66 A24 24 0 0 1 32 50Z"/>
+  </g>
+  <circle cx="48" cy="66" r="6" fill="#334155"/>
+  <rect x="38" y="94" width="20" height="6" fill="#64748b"/>
+  <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+</svg>

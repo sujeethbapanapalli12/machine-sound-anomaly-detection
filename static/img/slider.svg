@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Slide rail">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>
+  <rect x="10" y="86" width="140" height="14" rx="3" fill="#64748b"/>
+  <rect x="14" y="74" width="132" height="12" rx="2" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+  <g fill="#94a3b8"><circle cx="24" cy="93" r="3"/><circle cx="56" cy="93" r="3"/><circle cx="88" cy="93" r="3"/><circle cx="120" cy="93" r="3"/></g>
+  <g style="animation:slide 2.4s ease-in-out infinite">
+    <rect x="22" y="44" width="50" height="32" rx="6" fill="url(#g)" stroke="#0f766e" stroke-width="3"/>
+    <rect x="30" y="34" width="34" height="12" rx="3" fill="#94a3b8" stroke="#64748b" stroke-width="2"/>
+    <circle cx="36" cy="60" r="4" fill="#0f766e"/><circle cx="58" cy="60" r="4" fill="#0f766e"/>
+  </g>
+  <path d="M60 22 H100 M92 16 L100 22 L92 28 M68 16 L60 22 L68 28" stroke="#64748b" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <style>@keyframes slide{50%{transform:translateX(66px)}}</style>
+</svg>
