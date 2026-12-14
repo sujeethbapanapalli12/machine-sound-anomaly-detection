@@ -40,8 +40,8 @@ Open **http://localhost:5000**, choose a `.wav` file, keep **Auto-detect** (or p
 **The page:** three ways to give it sound – 4 built-in **dataset samples** (fan, pump, slide rail, valve; true label shown),
 **upload** a `.wav`, or **record live** from the microphone (10 s, converted to 16 kHz mono in the browser). The analysis runs
 immediately. A **confidence-level slider** moves the decision threshold along the normal validation scores of that machine
-(the default is the tuned threshold from Milestone 2) and the verdict updates instantly; an interactive **3D log-mel
-spectrogram** (drag to rotate, scroll to zoom) and the per-window reconstruction errors show why.
+(the default is the tuned threshold from Milestone 2) and the verdict updates instantly. A live signal monitor
+shows the waveform while a clip plays, and the page has a light and a dark theme (button in the top-right corner).
 The sample clips are fetched once with `python scripts/fetch_samples.py` (reads only those 4 files from the Zenodo zips).
 
 ### Run the tests and regenerate the testing evidence
