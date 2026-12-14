@@ -1,0 +1,118 @@
+{
+  "parity": [
+    {
+      "file": "fan_id00_normal_val.wav",
+      "notebook": {
+        "file": "fan_id00_normal_val.wav",
+        "machine": "fan",
+        "machine_id": "00",
+        "true_label": "normal",
+        "score": 0.3073469400405884,
+        "threshold": 0.315032958984375,
+        "decision": "NORMAL",
+        "anomaly_confidence": 0.32
+      },
+      "app": {
+        "score": 0.3073469201723735,
+        "threshold": 0.315032958984375,
+        "anomaly_confidence": 0.32,
+        "decision": "NORMAL"
+      },
+      "match": true
+    },
+    {
+      "file": "fan_id00_anomaly_val.wav",
+      "notebook": {
+        "file": "fan_id00_anomaly_val.wav",
+        "machine": "fan",
+        "machine_id": "00",
+        "true_label": "anomaly",
+        "score": 0.28211942315101624,
+        "threshold": 0.315032958984375,
+        "decision": "NORMAL",
+        "anomaly_confidence": 0.02
+      },
+      "app": {
+        "score": 0.28211944301923114,
+        "threshold": 0.315032958984375,
+        "anomaly_confidence": 0.02,
+        "decision": "NORMAL"
+      },
+      "match": true
+    },
+    {
+      "file": "valve_id00_anomaly_val.wav",
+      "notebook": {
+        "file": "valve_id00_anomaly_val.wav",
+        "machine": "valve",
+        "machine_id": "00",
+        "true_label": "anomaly",
+        "score": 0.31543004512786865,
+        "threshold": 0.2607974410057068,
+        "decision": "POSSIBLE ANOMALY",
+        "anomaly_confidence": 0.98
+      },
+      "app": {
+        "score": 0.31543005506197613,
+        "threshold": 0.2607974410057068,
+        "anomaly_confidence": 0.98,
+        "decision": "POSSIBLE ANOMALY"
+      },
+      "match": true
+    }
+  ],
+  "unseen": [
+    {
+      "file": "synthetic_hum.wav",
+      "score": 2.8996795018514,
+      "threshold": 0.3176947832107544,
+      "ratio": 9.12724934462582,
+      "decision": "POSSIBLE ANOMALY",
+      "decision_confidence": 1.0
+    },
+    {
+      "file": "tone_440hz.wav",
+      "score": 7.856167793273926,
+      "threshold": 0.3176947832107544,
+      "ratio": 24.72866477024349,
+      "decision": "POSSIBLE ANOMALY",
+      "decision_confidence": 1.0
+    },
+    {
+      "file": "white_noise.wav",
+      "score": 1.7867772579193115,
+      "threshold": 0.3176947832107544,
+      "ratio": 5.624194517333286,
+      "decision": "POSSIBLE ANOMALY",
+      "decision_confidence": 1.0
+    }
+  ],
+  "invalid": [
+    {
+      "file": "notes.txt",
+      "case": "Wrong file type",
+      "message": "'.txt' files are not supported. Please upload a .wav recording."
+    },
+    {
+      "file": "empty.wav",
+      "case": "Empty file",
+      "message": "The file is empty (0 bytes). Please upload a real .wav recording."
+    },
+    {
+      "file": "broken.wav",
+      "case": "Corrupted WAV",
+      "message": "This file could not be read as WAV audio. It may be corrupted or renamed from another format."
+    },
+    {
+      "file": "short.wav",
+      "case": "0.3 s of audio",
+      "message": "The recording is only 0.30 s long. Please upload at least 1 s of audio (10 s is ideal)."
+    }
+  ],
+  "timing": {
+    "median_ms": 22.5,
+    "min_ms": 20.7,
+    "max_ms": 25.1,
+    "threads": 2
+  }
+}
