@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Machine Sound Anomaly Checker</title>
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -16,7 +17,10 @@
         <p>Convolutional autoencoder · MIMII / DCASE 2020 Task 2 · runs on CPU</p>
       </div>
     </div>
-    <span class="pill" id="health"><span class="dot"></span>connecting…</span>
+    <div class="top-right">
+      <span class="pill" id="health"><span class="dot"></span>connecting…</span>
+      <button class="theme" id="theme" type="button" aria-label="Switch light / dark theme" title="Switch light / dark theme"></button>
+    </div>
   </div>
 </header>
 
@@ -71,6 +75,8 @@
     <div class="now" id="now" hidden>
       <span class="now-name" id="fname"></span>
       <audio id="player" controls></audio>
+      <div class="scope-h"><span>Live signal</span><span class="live" id="live-tag">idle</span></div>
+      <canvas id="scope" height="64"></canvas>
     </div>
 
     <h3>Machine type</h3>
@@ -128,19 +134,10 @@
           <button class="link" id="reset" type="button">Reset to tuned</button>
         </div>
         <input type="range" id="level" min="50" max="99.9" step="0.1" aria-label="Confidence level">
-        <div class="level-row"><span>50% · more alarms</span><b id="level-val"></b><span>99.9% · fewer alarms</span></div>
-        <canvas id="dist" height="120"></canvas>
+        <div class="level-row"><span>more alarms</span><b id="level-val"></b><span>fewer alarms</span></div>
+        <div class="meter" aria-hidden="true"><i class="meter-thr"></i><i class="meter-dot" id="mdot"></i></div>
+        <div class="meter-labels"><span>normal</span><span>threshold</span><span>unusual</span></div>
         <p class="hint" id="level-text"></p>
-      </div>
-
-      <div class="panel">
-        <div class="panel-h"><h3>3D log-mel spectrogram</h3><span class="hint">drag to rotate · scroll to zoom</span></div>
-        <canvas id="spec3d" height="330"></canvas>
-      </div>
-
-      <div class="panel">
-        <div class="panel-h"><h3>Reconstruction error per 2-second window</h3></div>
-        <canvas id="bars" height="140"></canvas>
       </div>
 
       <ul class="notes" id="notes"></ul>
