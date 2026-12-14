@@ -42,7 +42,7 @@
         </button>
         {% endfor %}
       </div>
-      <p class="hint">Real 10-second clips from the dataset. The tag is the dataset's true label; each sample is analysed with its own machine model (ID 00) so you can compare it with the model's answer.</p>
+      <p class="hint">Real 10-second validation clips (machine ID 00); the tag is the dataset's true label. For each machine the first validation clip the model gets right is shown, to demonstrate both outcomes – on other clips the model can be wrong.</p>
       {% else %}
       <p class="hint">No sample clips yet. Run <code>python scripts/fetch_samples.py</code>.</p>
       {% endif %}
