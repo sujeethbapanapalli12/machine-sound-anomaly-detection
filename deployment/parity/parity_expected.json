@@ -1,0 +1,32 @@
+[
+  {
+    "file": "fan_id00_normal_val.wav",
+    "machine": "fan",
+    "machine_id": "00",
+    "true_label": "normal",
+    "score": 0.3073469400405884,
+    "threshold": 0.315032958984375,
+    "decision": "NORMAL",
+    "anomaly_confidence": 0.32
+  },
+  {
+    "file": "fan_id00_anomaly_val.wav",
+    "machine": "fan",
+    "machine_id": "00",
+    "true_label": "anomaly",
+    "score": 0.28211942315101624,
+    "threshold": 0.315032958984375,
+    "decision": "NORMAL",
+    "anomaly_confidence": 0.02
+  },
+  {
+    "file": "valve_id00_anomaly_val.wav",
+    "machine": "valve",
+    "machine_id": "00",
+    "true_label": "anomaly",
+    "score": 0.31543004512786865,
+    "threshold": 0.2607974410057068,
+    "decision": "POSSIBLE ANOMALY",
+    "anomaly_confidence": 0.98
+  }
+]
