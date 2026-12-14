@@ -47,6 +47,7 @@ python scripts/evaluate_app.py         # writes reports/testing_evidence.md / .j
 
 | Path | What lives there |
 |---|---|
+| `notebooks/` | `Milestone2_Machine_Fault_Detection.ipynb` (data, split, baseline, CAE training, fine-tuning, validation results) and `Milestone3_Application_and_Testing.ipynb` (export, design, parity, unseen and invalid inputs, CPU time) |
 | `app.py` | **Flask routes**: `GET /` (page), `POST /api/predict` (upload → JSON), `GET /api/health` |
 | `inference.py` | **Inference module**: input checks, WAV → log-mel → scaler → CAE → score → threshold → confidence |
 | `model.py` | The `ConvAE` class, identical to the Milestone 2 notebook |
