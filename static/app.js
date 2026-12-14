@@ -109,7 +109,9 @@ function cmap(t) {
 }
 function drawSpec(S) {
   const c = $("spec"), [g, w, h] = fitCanvas(c);
-  const M = S.length, T = S[0].length, lo = -90, hi = -20;
+  const M = S.length, T = S[0].length;
+  const flat = S.flat().sort((x, y) => x - y);                 // colour range adapts to each clip (2nd-98th percentile)
+  const lo = flat[Math.floor(flat.length * 0.02)], hi = flat[Math.floor(flat.length * 0.98)] || lo + 1;
   const img = g.createImageData(T, M);
   for (let m = 0; m < M; m++) for (let t = 0; t < T; t++) {
     const [r, gg, b] = cmap((S[m][t] - lo) / (hi - lo)), p = ((M - 1 - m) * T + t) * 4;
