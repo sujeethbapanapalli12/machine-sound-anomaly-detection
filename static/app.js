@@ -105,17 +105,20 @@ function view(s) { $("empty").hidden = s !== "empty"; $("loading").hidden = s !=
 
 async function analyse() {
   if (!S.blob) return;
-  const my = ++S.seq; hideError(); view("loading");
+  const my = ++S.seq; hideError();
+  const showing = !$("out").hidden;                       // keep the current result on screen: no blinking
+  if (showing) $("out").classList.add("busy"); else view("loading");
   const fd = new FormData();
   fd.append("file", S.blob, S.name); fd.append("machine", radio().value); fd.append("machine_id", idSel.value);
   try {
     const res = await fetch("/api/predict", { method: "POST", body: fd });
     const d = await res.json().catch(() => ({ error: "The server returned an unexpected response." }));
     if (my !== S.seq) return;                                   // a newer request is running
+    $("out").classList.remove("busy");
     if (!res.ok || d.error) { view("empty"); showError(d.error || `Request failed (${res.status}).`); return; }
     S.data = d; S.level = d.default_level;
-    view("out"); renderStatic(); update();
-  } catch { if (my === S.seq) { view("empty"); showError("Could not reach the server. Is the app still running?"); } }
+    renderStatic(); update(); if (!showing) view("out");
+  } catch { if (my === S.seq) { $("out").classList.remove("busy"); view("empty"); showError("Could not reach the server. Is the app still running?"); } }
 }
 
 /* threshold for a confidence level: the tuned (Youden) threshold at its own level, otherwise the matching
