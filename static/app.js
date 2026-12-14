@@ -132,6 +132,7 @@ function thresholdAt(level) {
 
 function renderStatic() {
   const d = S.data;
+  $("vimg").src = `/static/img/${d.machine}.svg`; $("vimg").alt = d.machine_label;
   $("vsub").textContent = `${d.machine_label} · ${d.machine_id ? "ID " + d.machine_id : "ID unknown"} · ${S.name}`;
   const det = $("detected");
   if (d.auto_detected) {
