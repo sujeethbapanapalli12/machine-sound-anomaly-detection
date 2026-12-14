@@ -1,9 +1,9 @@
-# CPU-only PyTorch keeps the install small (no CUDA download).
+# Pinned versions (tested with Python 3.10-3.13). CPU-only PyTorch keeps the install small (no CUDA download).
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.9.1
 torchaudio==2.9.1
-numpy>=1.26
-soundfile>=0.12
-flask>=3.0
-pytest>=8.0
-remotezip            # only for scripts/fetch_samples.py
+numpy==2.2.6
+soundfile==0.13.1
+flask==3.1.0
+pytest==8.3.5
+remotezip==0.12.3      # only for scripts/fetch_samples.py (one-off download of the 4 sample clips)
