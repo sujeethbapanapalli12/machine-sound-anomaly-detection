@@ -1,0 +1,34 @@
+[
+  {
+    "file": "fan_normal.wav",
+    "machine": "fan",
+    "title": "Fan",
+    "label": "normal",
+    "machine_id": "00",
+    "source": "fan/train/normal_id_00_00000910.wav"
+  },
+  {
+    "file": "pump_anomaly.wav",
+    "machine": "pump",
+    "title": "Pump",
+    "label": "anomaly",
+    "machine_id": "00",
+    "source": "pump/test/anomaly_id_00_00000000.wav"
+  },
+  {
+    "file": "slider_anomaly.wav",
+    "machine": "slider",
+    "title": "Slide rail",
+    "label": "anomaly",
+    "machine_id": "00",
+    "source": "slider/test/anomaly_id_00_00000000.wav"
+  },
+  {
+    "file": "valve_normal.wav",
+    "machine": "valve",
+    "title": "Valve",
+    "label": "normal",
+    "machine_id": "00",
+    "source": "valve/train/normal_id_00_00000890.wav"
+  }
+]
