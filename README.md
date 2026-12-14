@@ -1,5 +1,7 @@
 # Machine Sound Anomaly Checker
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sujeethbapanapalli12/machine-sound-anomaly-detection?quickstart=1)
+
 **Deep Learning Applications (CMP020L016) · Milestone 3 – the application and its testing**
 Bapanapalli Sujeeth Kumar · A00091159
 
@@ -16,7 +18,7 @@ normal MIMII machine sounds (DCASE 2020 Task 2 packaging); a sound it cannot reb
 ## How to run it
 
 ### Option A – GitHub Codespaces (nothing to install)
-1. On this repository page click **Code → Codespaces → Create codespace on main**.
+1. Click the **Open in GitHub Codespaces** button at the top of this page (or **Code → Codespaces → Create codespace on main**).
 2. Wait for the container to finish (`pip install -r requirements.txt` runs automatically).
 3. In the terminal:
    ```bash
