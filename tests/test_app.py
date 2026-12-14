@@ -88,6 +88,14 @@ def test_invalid_inputs(client, data, filename, machine, expect):
     assert expect.lower() in r.json["error"].lower()
 
 
+def test_auto_detect(client):
+    """Auto-detect picks the machine type with the MLP classifier, then runs that machine's CAE."""
+    r = post(client, (PARITY / "fan_id00_normal_val.wav").read_bytes(), "fan_id00_normal_val.wav", "auto")
+    assert r.status_code == 200, r.json
+    a = r.json["auto_detected"]
+    assert a["machine"] == "fan" and r.json["machine"] == "fan" and abs(sum(a["probabilities"].values()) - 1) < 1e-6
+
+
 def test_missing_file(client):
     r = client.post("/api/predict", data={"machine": "fan"}, content_type="multipart/form-data")
     assert r.status_code == 400 and "no file" in r.json["error"].lower()
