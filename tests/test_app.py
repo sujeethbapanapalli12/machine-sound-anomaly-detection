@@ -96,6 +96,14 @@ def test_auto_detect(client):
     assert a["machine"] == "fan" and r.json["machine"] == "fan" and abs(sum(a["probabilities"].values()) - 1) < 1e-6
 
 
+def test_confidence_level_data(client):
+    """The page's confidence-level slider needs the sorted normal scores and the level of the tuned threshold."""
+    r = post(client, (PARITY / "fan_id00_normal_val.wav").read_bytes(), "a.wav", "fan", "00").json
+    ref = r["reference"]
+    assert ref == sorted(ref) and 0 < r["default_level"] < 1
+    assert abs(sum(v < r["threshold"] for v in ref) / len(ref) - r["default_level"]) < 1e-9
+
+
 def test_missing_file(client):
     r = client.post("/api/predict", data={"machine": "fan"}, content_type="multipart/form-data")
     assert r.status_code == 400 and "no file" in r.json["error"].lower()
