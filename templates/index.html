@@ -39,9 +39,9 @@
         {% for s in samples %}
         <button class="sample" type="button" data-src="{{ url_for('static', filename='samples/' ~ s.file) }}"
                 data-file="{{ s.file }}" data-machine="{{ s.machine }}" data-label="{{ s.label }}">
-          <span class="s-icon m-{{ s.machine }}"></span>
-          <span class="s-name">{{ s.title }}</span>
-          <span class="tag {{ 'tag-bad' if s.label == 'anomaly' else 'tag-ok' }}">{{ s.label }}</span>
+          <img class="s-img" src="{{ url_for('static', filename='img/' ~ s.machine ~ '.svg') }}" alt="" loading="lazy">
+          <span class="s-row"><span class="s-name">{{ s.title }}</span>
+          <span class="tag {{ 'tag-bad' if s.label == 'anomaly' else 'tag-ok' }}">{{ s.label }}</span></span>
           <span class="s-sub">ID {{ s.machine_id }} · validation clip</span>
         </button>
         {% endfor %}
@@ -111,7 +111,7 @@
 
     <div id="out" hidden>
       <div class="verdict" id="verdict">
-        <div class="v-icon" id="vicon"></div>
+        <div class="v-media"><img id="vimg" alt=""><span class="v-icon" id="vicon"></span></div>
         <div class="v-main">
           <div class="v-text" id="vtext"></div>
           <div class="v-sub" id="vsub"></div>
