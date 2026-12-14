@@ -64,6 +64,7 @@ class AnomalyDetector:
             raise InputError("This file could not be read as WAV audio. It may be corrupted or renamed from another format.")
         if x.shape[0] == 0:
             raise InputError("The WAV file contains no audio samples.")
+        n_channels = x.shape[1]
         x = x[:, 0]                                                  # first channel, as in the notebook
         seconds = len(x) / sr
         if seconds < MIN_SECONDS:
@@ -71,6 +72,10 @@ class AnomalyDetector:
         if not np.isfinite(x).all():
             raise InputError("The audio contains invalid (NaN/Inf) samples.")
         notes = []
+        if n_channels > 1:
+            notes.append(f"{n_channels}-channel file: only channel 1 was analysed. The model was trained on single-channel "
+                         "DCASE 2020 recordings, so results for other recordings (e.g. the original 8-microphone MIMII "
+                         "files) are less reliable.")
         target = self.cfg["sample_rate"]
         if sr != target:
             x = torchaudio.functional.resample(torch.from_numpy(x), sr, target).numpy()
@@ -158,4 +163,7 @@ class AnomalyDetector:
             decision_confidence=anomaly_conf if is_anomaly else 1.0 - anomaly_conf,
             window_errors=err.tolist(), window_seconds=self.cfg["patch"] * self.cfg["hop_length"] / self.cfg["sample_rate"],
             logmel=np.round(logmel[:, ::2], 1).tolist(),                                    # every 2nd frame for the page
-            elapsed_ms=round(elapsed_ms, 1), val_AUC=self.stats[machine]["val_AUC"], auto_detected=detected, **info)
+            elapsed_ms=round(elapsed_ms, 1), val_AUC=self.stats[machine]["val_AUC"], auto_detected=detected,
+            reference=np.round(np.sort(normal), 5).tolist(),                                 # normal validation scores
+            default_level=float(np.searchsorted(normal, thr, side="left") / len(normal)),    # level of the tuned threshold
+            **info)

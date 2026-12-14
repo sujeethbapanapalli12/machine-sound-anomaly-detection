@@ -7,7 +7,9 @@ Routes
 
 Run:  python app.py            (then open http://localhost:5000)
 """
+import json
 import os
+from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -19,6 +21,15 @@ MAX_UPLOAD_MB = 20
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 detector = AnomalyDetector()          # loads the 4 models once, at start-up
+SAMPLES_JSON = Path(__file__).resolve().parent / "static" / "samples" / "samples.json"
+
+
+def load_samples():
+    """4 example clips from the MIMII / DCASE 2020 validation data (scripts/fetch_samples.py)."""
+    try:
+        return json.loads(SAMPLES_JSON.read_text())
+    except (OSError, ValueError):
+        return []
 
 
 @app.get("/")
@@ -26,7 +37,7 @@ def index():
     machines = [(m, detector.labels.get(m, m), sorted(detector.stats[m]["thresholds"])) for m in detector.cfg["machines"]]
     auto = detector.clf is not None
     return render_template("index.html", machines=machines, cfg=detector.cfg, max_mb=MAX_UPLOAD_MB, auto=auto,
-                           auto_acc=detector.clf["val_accuracy"] if auto else None)
+                           samples=load_samples(), auto_acc=detector.clf["val_accuracy"] if auto else None)
 
 
 @app.post("/api/predict")

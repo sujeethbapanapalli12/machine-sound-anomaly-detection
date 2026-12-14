@@ -37,9 +37,16 @@ Open **http://localhost:5000**, choose a `.wav` file, keep **Auto-detect** (or p
 
 **Auto-detect** – a small MLP (64 hidden units) trained in Colab on the MIMII *train* split predicts the machine type from the clip's log-mel statistics (90.3% correct on 3,758 validation clips; `colab/train_machine_classifier.py`, `deployment/machine_classifier.json`). The anomaly check then uses that machine's CAE. Choosing the machine yourself is more reliable when you know it.
 
+**The page:** three ways to give it sound – 4 built-in **dataset samples** (fan, pump, slide rail, valve; true label shown),
+**upload** a `.wav`, or **record live** from the microphone (10 s, converted to 16 kHz mono in the browser). The analysis runs
+immediately. A **confidence-level slider** moves the decision threshold along the normal validation scores of that machine
+(the default is the tuned threshold from Milestone 2) and the verdict updates instantly; an interactive **3D log-mel
+spectrogram** (drag to rotate, scroll to zoom) and the per-window reconstruction errors show why.
+The sample clips are fetched once with `python scripts/fetch_samples.py` (reads only those 4 files from the Zenodo zips).
+
 ### Run the tests and regenerate the testing evidence
 ```bash
-python -m pytest -v                    # parity, unseen inputs, invalid inputs, CPU timing (17 tests)
+python -m pytest -v                    # parity, unseen inputs, invalid inputs, CPU timing (18 tests)
 python scripts/evaluate_app.py         # writes reports/testing_evidence.md / .json
 ```
 

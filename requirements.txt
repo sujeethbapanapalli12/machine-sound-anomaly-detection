@@ -6,3 +6,4 @@ numpy>=1.26
 soundfile>=0.12
 flask>=3.0
 pytest>=8.0
+remotezip            # only for scripts/fetch_samples.py
